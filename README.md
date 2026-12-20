@@ -1,8 +1,8 @@
 # The NickelGrid website
 
 A static site: `index.html` (what the mod is) and `install.html` (the
-installer). No build step, no external requests; host the folder as it is,
-for example with GitHub Pages.
+installer). No build step, no external requests; served as it is by GitHub Pages
+at https://nickelgrid.github.io.
 
 ## The installer
 
@@ -31,22 +31,25 @@ Other browsers get the manual steps and a link to `files/Kobo.tgz`.
 
 ## Releasing
 
+Builds come from the mod's repo,
+[nickelgrid/nickelgrid](https://github.com/nickelgrid/nickelgrid). With this
+repo checked out next to it, run there:
+
 ```
-wsl -d Ubuntu-24.04 -u root --cd . -- bash site/release.sh 0.1.0
+wsl -d Ubuntu-24.04 -u root --cd . -- bash release.sh 0.1.0
 ```
 
-builds with that version, checks the package holds only
+It builds with that version, checks the package holds only
 `imageformats/libnickelgrid.so`, and writes `files/Kobo.tgz` and
-`files/manifest.json`. Add Kobo software versions a release was checked on to
-`TESTED_FIRMWARE` in `release.sh`. `--no-build` packages the existing
-`dist/Kobo.tgz`.
+`files/manifest.json` here. Then commit and push this repo; GitHub Pages
+publishes it at https://nickelgrid.github.io.
 
 ## Trying it locally
 
 The File System Access API needs a secure context; `localhost` counts:
 
 ```
-python -m http.server 8000 --directory site
+python -m http.server 8000
 ```
 
 then open <http://localhost:8000/install.html> in Chrome or Edge.
