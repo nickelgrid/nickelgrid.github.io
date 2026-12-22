@@ -1,0 +1,2 @@
+# The installer checks these against their checksums: never change line endings.
+files/** -text

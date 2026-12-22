@@ -1,0 +1,151 @@
+{
+  "needs": "0.2.0",
+  "packs": [
+    {
+      "id": "time",
+      "name": "Time",
+      "widgets": [
+        {
+          "id": "cute-clock",
+          "name": "Cute clock",
+          "files": [
+            {
+              "name": "widget.json",
+              "size": 446,
+              "sha256": "514a3fb7c3c16732b0520fcec164b103f6320a827beb3a1bd3f7f613a272e3c3"
+            },
+            {
+              "name": "widget.js",
+              "size": 8903,
+              "sha256": "44ea005d55ed48daa78c3244a1779b909b5e3fc1abe582443c387541fd631a79"
+            }
+          ]
+        },
+        {
+          "id": "book-clock",
+          "name": "Book clock",
+          "files": [
+            {
+              "name": "widget.json",
+              "size": 449,
+              "sha256": "830242b342153d1ab0fa91ff3eecb4ac3e427e893683c3cd605aeda22c888e17"
+            },
+            {
+              "name": "widget.js",
+              "size": 6442,
+              "sha256": "673ea2bb4f89ffffab40176df5210df8a1275106f3bb7b4f20bb1ebe77f2f00f"
+            }
+          ]
+        },
+        {
+          "id": "bold-clock",
+          "name": "Bold clock",
+          "files": [
+            {
+              "name": "widget.json",
+              "size": 445,
+              "sha256": "82fff907e2a15f502b9be74f177d708cccf7a3ac22495d4ef7e7b8d891a66521"
+            },
+            {
+              "name": "widget.js",
+              "size": 6396,
+              "sha256": "f583092800d8893c7736cf1f3d60850ae11a76248ca651e2b74303e1f1b7a028"
+            }
+          ]
+        },
+        {
+          "id": "countdown",
+          "name": "Countdown",
+          "files": [
+            {
+              "name": "widget.json",
+              "size": 412,
+              "sha256": "1170dedf90be232457f48f94fa58fe8d6649ec1daf4e74360fc693e4f8f2ffc5"
+            },
+            {
+              "name": "widget.js",
+              "size": 1335,
+              "sha256": "1eeeada5fe1635193f7c382ed60a0a55b2e057acc9f07309eb8008e8a4312b9d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pets",
+      "name": "Pets",
+      "widgets": [
+        {
+          "id": "streak-pet",
+          "name": "Streak pet",
+          "files": [
+            {
+              "name": "widget.json",
+              "size": 696,
+              "sha256": "398cbf89f8fcd6b429e71155665a8fc371dea36d0826309c9131b8c4556f5c6e"
+            },
+            {
+              "name": "widget.js",
+              "size": 12230,
+              "sha256": "5fbdba3d3f00701abe8be333a5093d03bc93375f445e94968ed5f54294159bb9"
+            }
+          ]
+        },
+        {
+          "id": "critter",
+          "name": "Critter",
+          "files": [
+            {
+              "name": "widget.json",
+              "size": 438,
+              "sha256": "55cc213270e650f872e19bceb05bdd5d2b40102759b65f8a5bfec592e0aaf87d"
+            },
+            {
+              "name": "widget.js",
+              "size": 12335,
+              "sha256": "9b0e3454286a6d7f70a18e0b8f3ffdc6366ba82dffb8f2405acdb9606ab5e6c9"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "outside",
+      "name": "Outside",
+      "widgets": [
+        {
+          "id": "window",
+          "name": "Window",
+          "files": [
+            {
+              "name": "widget.json",
+              "size": 498,
+              "sha256": "963605375602c12b544c7f1fba615e2abe189af43ebc2cd2bfdb2835d7a8ec72"
+            },
+            {
+              "name": "widget.js",
+              "size": 16193,
+              "sha256": "7e08cf5efe29d5271e3b81b8f984cc594b3646dd5bdf4812104fb177d5eb4704"
+            }
+          ]
+        },
+        {
+          "id": "moon",
+          "name": "Moon",
+          "files": [
+            {
+              "name": "widget.json",
+              "size": 357,
+              "sha256": "98f1a2dbbbb38d57d10ac9a2b11ca83053dc8c1e62dd12d9a1770be701e33693"
+            },
+            {
+              "name": "widget.js",
+              "size": 2584,
+              "sha256": "73b41720b688160b0d4ef37a7b5471182c8cccd236791433a217963a460c4980"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
