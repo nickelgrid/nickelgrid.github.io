@@ -9,14 +9,15 @@ at https://nickelgrid.github.io.
 In Chrome or Edge on a computer, `install.js` uses the File System Access API
 (`showDirectoryPicker`) on the Kobo's drive:
 
-- **Checks** `.kobo/version` for the model, the Kobo software version (6.x
-  only, with a warning for versions not in `tested_firmware`) and a colour
-  screen; whether a `Kobo.tgz` is already waiting in `.kobo` (ours: just eject;
+- **Checks** `.kobo/version` for the model, the Kobo software version (4.x
+  and 6.x, with a warning for versions not in `tested_firmware`) and a colour
+  screen; whether a package is already waiting in `.kobo` (ours: just eject;
   another one: eject and let it install first); and the mod's state in
   `.adds/nickelgrid` (installed version, `disable`, `safe-mode`,
   `uninstall-now`).
-- **Install / Update** downloads `files/Kobo.tgz`, checks its size and SHA-256
-  against `files/manifest.json`, writes it to `.kobo/Kobo.tgz` and records the
+- **Install / Update** downloads the package for that software (`Kobo.tgz` for 6,
+  `KoboRoot.tgz` for 4), checks its size and SHA-256 against
+  `files/manifest.json`, writes it to `.kobo` under the same name and records the
   version in `.adds/nickelgrid/installed-version`. On a first install it can
   write a `config` that starts with the widget grid (`[layout] style=custom`;
   the mod then writes its starting `home.json`) and copy a picture as the
@@ -34,7 +35,7 @@ In Chrome or Edge on a computer, `install.js` uses the File System Access API
   start), deletes our own package if it is still waiting in `.kobo`, and can
   delete everything else in `.adds/nickelgrid`.
 
-Other browsers get the manual steps and a link to `files/Kobo.tgz`.
+Other browsers get the manual steps and links to both packages.
 
 ## Releasing
 
@@ -46,8 +47,8 @@ repo checked out next to it, run there:
 wsl -d Ubuntu-24.04 -u root --cd . -- bash release.sh 0.1.0
 ```
 
-It builds with that version, checks the package holds only
-`imageformats/libnickelgrid.so`, and writes `files/Kobo.tgz` and
+It builds with that version, checks each package holds only the
+plugin, and writes `files/Kobo.tgz`, `files/KoboRoot.tgz` and
 `files/manifest.json` here, along with the widget packs in `files/widgets`
 (`python release-widgets.py` there does only the packs; their pictures are in
 `img/widgets`). Then commit and push this repo; GitHub Pages

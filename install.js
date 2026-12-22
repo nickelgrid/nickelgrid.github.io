@@ -2,16 +2,16 @@
 //
 // Chrome and Edge can write to a drive the user picks (the File System Access
 // API), so the whole install happens here: check the Kobo, copy the mod to
-// .kobo/Kobo.tgz (Kobo software 6 installs it under /usr/local/Kobo and
-// restarts), and write a starting config to .adds/nickelgrid. Other
-// browsers get the file and instructions to copy it by hand.
+// .kobo (Kobo.tgz for Kobo software 6, KoboRoot.tgz for 4; the Kobo installs it
+// and restarts), and write a starting config to .adds/nickelgrid. Other
+// browsers get the files and instructions to copy one by hand.
 //
 // The mod itself reads these files in .adds/nickelgrid (see src/safety.cc):
 //   uninstall-now   NickelHook removes the mod at the next start
 //   disable         the mod stays installed but off
 //   safe-mode       written by the mod when Home failed to start 3 times
 //   .starts, .safe-mode-build   its crash counter and the build it stopped
-// The payload and its checksum come from files/manifest.json, written by
+// The packages and their checksums come from files/manifest.json, written by
 // release.sh, so everything is served from this site (no CORS). The widget packs
 // come from files/widgets/packs.json, written by release-widgets.py; each widget
 // is a folder in .adds/nickelgrid/widgets.
@@ -20,7 +20,6 @@
 
 const MOD_DIR = ['.adds', 'nickelgrid'];
 const WIDGETS_DIR = [...MOD_DIR, 'widgets'];
-const PACKAGE = ['.kobo', 'Kobo.tgz'];
 
 // The last part of the hardware id in .kobo/version, and the model it is.
 const MODELS = {
@@ -192,6 +191,11 @@ function atLeast(a, b) {
   return true;
 }
 
+// The package for a Kobo's software, or null when there is none.
+function packageFor(major) {
+  return (state.manifest && state.manifest.packages.find((p) => p.software === major)) || null;
+}
+
 // --- the Kobo
 
 function parseVersion(text) {
@@ -221,11 +225,12 @@ async function inspect(root) {
   k.hasConfig = await exists(root, [...MOD_DIR, 'config']);
 
   // A package already waiting in .kobo: ours (just eject), or someone else's.
-  const pending = await fileAt(root, PACKAGE);
+  k.package = packageFor(k.major);
+  const pending = k.package && await fileAt(root, ['.kobo', k.package.file]);
   k.pending = null;
   if (pending) {
-    const same = state.manifest && pending.size === state.manifest.size
-      && await sha256(await pending.arrayBuffer()) === state.manifest.sha256;
+    const same = pending.size === k.package.size
+      && await sha256(await pending.arrayBuffer()) === k.package.sha256;
     k.pending = same ? 'ours' : 'other';
   }
 
@@ -277,13 +282,17 @@ function renderDevice() {
   box.replaceChildren();
   let canInstall = true;
 
-  if (k.major < 6 || Number.isNaN(k.major)) {
+  const pkg = k.package;
+  if (m && !pkg) {
     canInstall = false;
-    box.append(status('bad', `This Kobo's software is too old.`,
-      ` NickelGrid needs Kobo software 6. Update the Kobo first (More, Settings, Device information), then come back. Some older Kobos can't go past version 4 or 5, and can't run it.`));
-  } else if (m && !m.tested_firmware.includes(k.firmware)) {
+    box.append(status('bad', `NickelGrid doesn't run on this Kobo's software.`,
+      ' It needs Kobo software 4 or 6.'));
+  } else if (m && !pkg.tested_firmware.includes(k.firmware)) {
     box.append(status('warn', `Not tested on ${k.firmware} yet.`,
       ` It may work, but some parts could be missing if Kobo changed Home in this version. Opening books from widgets and the book menu stay off until it has been checked. If Home fails to start, the mod switches itself off.`));
+  } else if (m && pkg.emulator_only) {
+    box.append(status('warn', `Not tested on a real Kobo with software ${k.major} yet.`,
+      ` ${k.firmware} works in an emulator of the Clara Colour. Keep a backup of your books. If Home fails to start three times in a row, the mod switches itself off.`));
   } else if (m) {
     box.append(status('good', `Ready for this Kobo.`, ` Tested on Kobo software ${k.firmware}. Kobo software 6 is still in beta, so keep a backup of your books.`));
   }
@@ -295,7 +304,7 @@ function renderDevice() {
   } else if (k.pending === 'other') {
     canInstall = false;
     box.append(status('warn', 'Another add-on is waiting to be installed.',
-      ' There is already a Kobo.tgz in the .kobo folder. Eject the Kobo, let it install that and restart, then connect it again.'));
+      ` There is already a ${pkg.file} in the .kobo folder. Eject the Kobo, let it install that and restart, then connect it again.`));
   }
 
   if (k.safeMode) {
@@ -334,7 +343,7 @@ function allWidgets() { return state.packs ? state.packs.packs.flatMap((p) => p.
 // On their own, they need a NickelGrid on the Kobo that can run them.
 function canAddWidgets() {
   const k = state.kobo;
-  return !!state.packs && !!k.installedVersion && !k.removing && k.major >= 6 && atLeast(k.installedVersion, state.packs.needs);
+  return !!state.packs && !!k.installedVersion && !k.removing && !!k.package && atLeast(k.installedVersion, state.packs.needs);
 }
 
 function openWidgets(withInstall) {
@@ -534,6 +543,7 @@ function explain(e) {
 async function install() {
   const k = state.kobo;
   const m = state.manifest;
+  const pkg = k.package;
   const root = state.root;
   const update = !!k.installedVersion;
   const start = document.querySelector('input[name="start"]:checked')?.value || 'custom';
@@ -542,10 +552,10 @@ async function install() {
 
   const ok = await run(update ? 'Updating' : 'Installing', async (step) => {
     step(`Downloading NickelGrid ${m.version}…`);
-    const res = await fetch('files/' + encodeURIComponent(m.file), { cache: 'no-cache' });
+    const res = await fetch('files/' + encodeURIComponent(pkg.file), { cache: 'no-cache' });
     if (!res.ok) throw new Error(`Couldn't download the mod (error ${res.status}). Reload the page and try again.`);
     const payload = await res.arrayBuffer();
-    if (payload.byteLength !== m.size || await sha256(payload) !== m.sha256)
+    if (payload.byteLength !== pkg.size || await sha256(payload) !== pkg.sha256)
       throw new Error("The download didn't arrive intact. Reload the page and try again.");
 
     // Settings first: if the package write fails, nothing installs.
@@ -564,8 +574,8 @@ async function install() {
 
     await writeWidgets(step, widgets);
 
-    step('Copying the mod to .kobo/Kobo.tgz…');
-    await writeFile(root, PACKAGE, payload);
+    step(`Copying the mod to .kobo/${pkg.file}…`);
+    await writeFile(root, ['.kobo', pkg.file], payload);
     await writeFile(root, [...MOD_DIR, 'installed-version'], m.version + '\n');
   });
   if (!ok) return;
@@ -613,7 +623,7 @@ async function remove() {
     // Our own package still waiting would install the mod again.
     if (state.kobo.pending === 'ours') {
       step('Removing the package that was waiting…');
-      await removeFile(state.root, PACKAGE);
+      await removeFile(state.root, ['.kobo', state.kobo.package.file]);
     }
     step('Marking NickelGrid for removal…');
     await writeFile(state.root, [...MOD_DIR, 'uninstall-now'], '');
@@ -684,11 +694,12 @@ async function loadManifest() {
     const res = await fetch('files/manifest.json', { cache: 'no-cache' });
     if (!res.ok) throw new Error(String(res.status));
     const m = await res.json();
-    m.tested_firmware = m.tested_firmware || [];
     state.manifest = m;
-    $('latest').textContent = `Version ${m.version}, for Kobo software 6. It installs in about a minute.`;
-    $('manual-download').href = 'files/' + encodeURIComponent(m.file);
-    $('manual-size').textContent = `(${Math.round(m.size / 1024)} KB)`;
+    $('latest').textContent = `Version ${m.version}, for Kobo software 4 and 6. It installs in about a minute.`;
+    for (const p of m.packages) {
+      const size = $('manual-size-' + p.software);
+      if (size) size.textContent = `(${Math.round(p.size / 1024)} KB)`;
+    }
     const packs = await fetch('files/widgets/packs.json', { cache: 'no-cache' }).then((r) => r.ok ? r.json() : null).catch(() => null);
     if (packs && atLeast(m.version, packs.needs)) state.packs = packs;
     $('stepper').querySelector('[data-step="widgets"]').hidden = !state.packs;

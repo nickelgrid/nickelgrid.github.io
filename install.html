@@ -8,7 +8,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'">
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <script src="install.js" defer></script>
+  <script src="install.js?v=0.3.0" defer></script>
 </head>
 <body>
 
@@ -173,10 +173,10 @@
     <h2>Install by hand</h2>
     <p>This browser can't write to the Kobo's drive, so here is the file and where it goes. Chrome or Edge on a computer can do all of this for you.</p>
     <ol class="steps">
-      <li><strong>Check your Kobo's software</strong>On the Kobo: More, Settings, Device information. It needs version 6, for example <code>6.1.286258</code>.</li>
-      <li><strong>Download the mod</strong><a id="manual-download" href="files/Kobo.tgz" download>Kobo.tgz</a> <span class="muted" id="manual-size"></span>. Keep the name exactly <code>Kobo.tgz</code>.</li>
+      <li><strong>Check your Kobo's software</strong>On the Kobo: More, Settings, Device information. The number starts with 4 or 6, for example <code>6.1.286258</code>.</li>
+      <li><strong>Download the mod for that number</strong>Software 6: <a href="files/Kobo.tgz" download>Kobo.tgz</a> <span class="muted" id="manual-size-6"></span><br>Software 4: <a href="files/KoboRoot.tgz" download>KoboRoot.tgz</a> <span class="muted" id="manual-size-4"></span><br>Keep the file's name exactly as it is.</li>
       <li><strong>Connect the Kobo and show hidden files</strong>On Windows: View, Show, Hidden items in File Explorer. On a Mac: press <kbd>Cmd</kbd> <kbd>Shift</kbd> <kbd>.</kbd> in Finder.</li>
-      <li><strong>Copy it into the <code>.kobo</code> folder</strong>On the <code>KOBOeReader</code> drive, open <code>.kobo</code> and put <code>Kobo.tgz</code> there. If a <code>Kobo.tgz</code> is already there, eject first and let the Kobo install it, then try again.</li>
+      <li><strong>Copy it into the <code>.kobo</code> folder</strong>On the <code>KOBOeReader</code> drive, open <code>.kobo</code> and put the file there. If one with that name is already there, eject first and let the Kobo install it, then try again.</li>
       <li><strong>Add widget packs, if you like</strong>Download them from the <a href="widgets.html">Widgets page</a> and unzip them into <code>.adds/nickelgrid/widgets</code>, making the folders that aren't there yet.</li>
       <li><strong>Eject the Kobo and unplug it</strong>It installs the mod and restarts. Home now has a cog in the status bar.</li>
     </ol>
