@@ -1,7 +1,7 @@
 # The NickelGrid website
 
-A static site: `index.html` (what the mod is) and `install.html` (the
-installer). No build step, no external requests; served as it is by GitHub Pages
+A static site: `index.html` (what the mod is), `widgets.html` (the widget
+packs) and `install.html` (the installer). No build step, no external requests; served as it is by GitHub Pages
 at https://nickelgrid.github.io.
 
 ## The installer
@@ -21,6 +21,13 @@ In Chrome or Edge on a computer, `install.js` uses the File System Access API
   write a `config` that starts with the widget grid (`[layout] style=custom`;
   the mod then writes its starting `home.json`) and copy a picture as the
   wallpaper. An existing `config` is only changed for the wallpaper line.
+- **Widget packs** come from `files/widgets/packs.json`. The installer offers
+  them as a step of every install, and on their own under Manage. Each widget is
+  checked against its checksum and copied to `.adds/nickelgrid/widgets/<name>`;
+  a copy that differs is kept as `.old`, and removing a widget leaves its
+  `state.json`. The step only shows once the release in `files/manifest.json` is
+  at least the `needs` version in `packs.json`. `install.html?add=pets` starts
+  with that pack ticked.
 - **Turn off / on** creates or deletes `disable`. Turning on also clears
   safe mode (`safe-mode`, `.safe-mode-build`, `.starts`).
 - **Remove** writes `uninstall-now` (NickelHook removes the mod at the next
@@ -41,7 +48,9 @@ wsl -d Ubuntu-24.04 -u root --cd . -- bash release.sh 0.1.0
 
 It builds with that version, checks the package holds only
 `imageformats/libnickelgrid.so`, and writes `files/Kobo.tgz` and
-`files/manifest.json` here. Then commit and push this repo; GitHub Pages
+`files/manifest.json` here, along with the widget packs in `files/widgets`
+(`python release-widgets.py` there does only the packs; their pictures are in
+`img/widgets`). Then commit and push this repo; GitHub Pages
 publishes it at https://nickelgrid.github.io.
 
 ## Trying it locally

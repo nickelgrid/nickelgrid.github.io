@@ -19,6 +19,7 @@
   </a>
   <nav>
     <a href="./#features">Features</a>
+    <a href="widgets.html">Widgets</a>
     <a href="./#faq">FAQ</a>
     <a href="install.html" aria-current="page">Install</a>
   </nav>
@@ -32,6 +33,7 @@
     <li data-step="ready">Get ready</li>
     <li data-step="connect">Connect</li>
     <li data-step="device">Your Kobo</li>
+    <li data-step="widgets">Widgets</li>
     <li data-step="working">Install</li>
     <li data-step="done">Done</li>
   </ol>
@@ -113,6 +115,10 @@
     <div id="manage" hidden>
       <h3 style="margin:28px 0 10px">Manage</h3>
       <div class="manage">
+        <div class="manage-item" id="manage-widgets">
+          <p><strong>Widget packs</strong><span>Clocks, pets, a window and more.</span></p>
+          <button class="btn secondary" id="widgets-open">Choose…</button>
+        </div>
         <div class="manage-item" id="manage-toggle">
           <p><strong id="toggle-title">Turn it off for now</strong><span id="toggle-text">Kobo's own Home comes back after a restart. Your layout and settings stay as they are.</span></p>
           <button class="btn secondary" id="toggle">Turn off</button>
@@ -133,6 +139,17 @@
           <button class="btn secondary" id="remove-cancel">Cancel</button>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- Widget packs: part of an install, or on their own. -->
+  <section class="card" id="step-widgets" hidden>
+    <h2>Widget packs</h2>
+    <p class="muted" id="widgets-lead"></p>
+    <div id="widget-packs"></div>
+    <div class="row">
+      <button class="btn" id="widgets-go">Install</button>
+      <button class="btn secondary" id="widgets-back">Back</button>
     </div>
   </section>
 
@@ -160,6 +177,7 @@
       <li><strong>Download the mod</strong><a id="manual-download" href="files/Kobo.tgz" download>Kobo.tgz</a> <span class="muted" id="manual-size"></span>. Keep the name exactly <code>Kobo.tgz</code>.</li>
       <li><strong>Connect the Kobo and show hidden files</strong>On Windows: View, Show, Hidden items in File Explorer. On a Mac: press <kbd>Cmd</kbd> <kbd>Shift</kbd> <kbd>.</kbd> in Finder.</li>
       <li><strong>Copy it into the <code>.kobo</code> folder</strong>On the <code>KOBOeReader</code> drive, open <code>.kobo</code> and put <code>Kobo.tgz</code> there. If a <code>Kobo.tgz</code> is already there, eject first and let the Kobo install it, then try again.</li>
+      <li><strong>Add widget packs, if you like</strong>Download them from the <a href="widgets.html">Widgets page</a> and unzip them into <code>.adds/nickelgrid/widgets</code>, making the folders that aren't there yet.</li>
       <li><strong>Eject the Kobo and unplug it</strong>It installs the mod and restarts. Home now has a cog in the status bar.</li>
     </ol>
     <h3 style="margin:26px 0 8px">Removing it by hand</h3>

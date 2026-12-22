@@ -12,11 +12,14 @@
 //   safe-mode       written by the mod when Home failed to start 3 times
 //   .starts, .safe-mode-build   its crash counter and the build it stopped
 // The payload and its checksum come from files/manifest.json, written by
-// site/release.sh, so everything is served from this site (no CORS).
+// release.sh, so everything is served from this site (no CORS). The widget packs
+// come from files/widgets/packs.json, written by release-widgets.py; each widget
+// is a folder in .adds/nickelgrid/widgets.
 
 'use strict';
 
 const MOD_DIR = ['.adds', 'nickelgrid'];
+const WIDGETS_DIR = [...MOD_DIR, 'widgets'];
 const PACKAGE = ['.kobo', 'Kobo.tgz'];
 
 // The last part of the hardware id in .kobo/version, and the model it is.
@@ -38,14 +41,17 @@ const state = {
   root: null,      // the Kobo's drive
   kobo: null,      // what inspect() found
   wallpaper: null, // a File, when the user picked one
+  packs: null,     // files/widgets/packs.json, when this release can run them
+  adding: new URLSearchParams(location.search).get('add'), // a pack chosen on the Widgets page
+  withInstall: false, // the widgets step is part of an install
 };
 
 const $ = (id) => document.getElementById(id);
 
 // --- steps
 
-const STEPS = ['ready', 'connect', 'device', 'working', 'done', 'manual'];
-const STEPPER = ['ready', 'connect', 'device', 'working', 'done'];
+const STEPS = ['ready', 'connect', 'device', 'widgets', 'working', 'done', 'manual'];
+const STEPPER = ['ready', 'connect', 'device', 'widgets', 'working', 'done'];
 
 function show(step) {
   for (const s of STEPS) $('step-' + s).hidden = s !== step;
@@ -176,6 +182,16 @@ function iniSet(text, section, key, value) {
   return lines.join('\n');
 }
 
+// Whether version a is b or later. A version that isn't numbers is someone's
+// own build: take it as new.
+function atLeast(a, b) {
+  const parse = (v) => (/^(\d+)\.(\d+)\.(\d+)/.exec(v || '') || []).slice(1).map(Number);
+  const x = parse(a), y = parse(b);
+  if (!x.length) return true;
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
+  return true;
+}
+
 // --- the Kobo
 
 function parseVersion(text) {
@@ -211,6 +227,18 @@ async function inspect(root) {
     const same = state.manifest && pending.size === state.manifest.size
       && await sha256(await pending.arrayBuffer()) === state.manifest.sha256;
     k.pending = same ? 'ours' : 'other';
+  }
+
+  // Our widgets already there: 'same', or 'other' for another version or one
+  // that has been edited.
+  k.widgets = {};
+  for (const w of allWidgets()) {
+    const files = await Promise.all(w.files.map((f) => fileAt(root, [...WIDGETS_DIR, w.id, f.name])));
+    if (files.every((f) => !f)) continue;
+    let same = true;
+    for (const [i, f] of files.entries())
+      same = same && !!f && f.size === w.files[i].size && await sha256(await f.arrayBuffer()) === w.files[i].sha256;
+    k.widgets[w.id] = same ? 'same' : 'other';
   }
   return k;
 }
@@ -289,6 +317,7 @@ function renderDevice() {
 
   const off = k.disabled || !!k.safeMode;
   $('manage').hidden = !k.modFolder || k.removing;
+  $('manage-widgets').hidden = !canAddWidgets();
   $('toggle-title').textContent = off ? 'Turn it back on' : 'Turn it off for now';
   $('toggle-text').textContent = off
     ? 'Your Home comes back after a restart, with your layout and settings.'
@@ -296,6 +325,140 @@ function renderDevice() {
   $('toggle').textContent = off ? 'Turn on' : 'Turn off';
   $('remove-confirm').hidden = true;
   setError('device-error', '');
+}
+
+// --- widget packs
+
+function allWidgets() { return state.packs ? state.packs.packs.flatMap((p) => p.widgets) : []; }
+
+// On their own, they need a NickelGrid on the Kobo that can run them.
+function canAddWidgets() {
+  const k = state.kobo;
+  return !!state.packs && !!k.installedVersion && !k.removing && k.major >= 6 && atLeast(k.installedVersion, state.packs.needs);
+}
+
+function openWidgets(withInstall) {
+  state.withInstall = withInstall;
+  const box = $('widget-packs');
+  box.replaceChildren();
+  for (const pack of state.packs.packs) {
+    const set = document.createElement('fieldset');
+    set.className = 'pack-pick';
+    const legend = document.createElement('legend');
+    const all = document.createElement('button');
+    all.type = 'button';
+    all.className = 'pack-all';
+    legend.append(pack.name, all);
+    const grid = document.createElement('div');
+    for (const w of pack.widgets) {
+      const has = state.kobo.widgets[w.id];
+      const label = document.createElement('label');
+      label.className = 'widget-pick';
+      const img = document.createElement('img');
+      img.src = `img/widgets/${w.id}-1.png`;
+      img.alt = '';
+      img.width = 464; img.height = 257;
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = w.id;
+      input.checked = !!has || pack.id === state.adding;
+      const name = document.createElement('span');
+      const strong = document.createElement('strong');
+      strong.textContent = w.name;
+      name.append(strong);
+      if (has) {
+        const note = document.createElement('small');
+        note.dataset.has = has;
+        name.append(note);
+      }
+      label.append(img, input, name);
+      grid.append(label);
+    }
+    const inputs = [...grid.querySelectorAll('input')];
+    all.hidden = inputs.length < 2;
+    all.addEventListener('click', () => {
+      const on = !inputs.every((i) => i.checked);
+      for (const i of inputs) i.checked = on;
+      renderWidgets();
+    });
+    set.append(legend, grid);
+    box.append(set);
+  }
+  $('widgets-lead').textContent = withInstall
+    ? 'Pick any you like, or none. You can change this later.'
+    : 'Tick the ones you want on your Kobo.';
+  renderWidgets();
+  show('widgets');
+}
+
+function renderWidgets() {
+  for (const set of $('widget-packs').children) {
+    const inputs = [...set.querySelectorAll('input')];
+    set.querySelector('.pack-all').textContent = inputs.every((i) => i.checked) ? 'Select none' : 'Select all';
+    for (const i of inputs) {
+      const note = i.closest('label').querySelector('small');
+      if (note) note.textContent = !i.checked ? 'Will be removed' : note.dataset.has === 'same' ? 'On your Kobo' : 'Will be updated';
+    }
+  }
+  const { add, remove } = widgetChanges();
+  $('widgets-go').textContent = state.withInstall ? $('install').textContent : 'Save';
+  $('widgets-go').disabled = !state.withInstall && !add.length && !remove.length;
+}
+
+// What the ticks mean for this Kobo.
+function widgetChanges() {
+  const ticked = new Set([...$('widget-packs').querySelectorAll('input:checked')].map((i) => i.value));
+  const has = state.kobo.widgets;
+  return {
+    add: allWidgets().filter((w) => ticked.has(w.id) && has[w.id] !== 'same'),
+    remove: allWidgets().filter((w) => !ticked.has(w.id) && has[w.id]),
+  };
+}
+
+async function writeWidgets(step, { add, remove }) {
+  if (add.length) {
+    // Everything is downloaded and checked before anything is written.
+    step(add.length === 1 ? 'Downloading 1 widget…' : `Downloading ${add.length} widgets…`);
+    const files = await Promise.all(add.flatMap((w) => w.files.map(async (f) => {
+      const res = await fetch(`files/widgets/${w.id}/${f.name}`, { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`Couldn't download ${w.name} (error ${res.status}). Reload the page and try again.`);
+      const data = await res.arrayBuffer();
+      if (data.byteLength !== f.size || await sha256(data) !== f.sha256)
+        throw new Error("The download didn't arrive intact. Reload the page and try again.");
+      return { path: [...WIDGETS_DIR, w.id, f.name], data, ...f };
+    })));
+    step('Copying them to the Kobo…');
+    // The mod skips a folder without widget.json, so that one goes last.
+    files.sort((a, b) => (a.name === 'widget.json') - (b.name === 'widget.json'));
+    for (const f of files) {
+      // It may be one they changed: keep it beside the new one.
+      const old = await fileAt(state.root, f.path);
+      if (old && await sha256(await old.arrayBuffer()) !== f.sha256)
+        await writeFile(state.root, [...f.path.slice(0, -1), f.name + '.old'], await old.arrayBuffer());
+      await writeFile(state.root, f.path, f.data);
+    }
+  }
+  if (remove.length) {
+    step(remove.length === 1 ? 'Removing 1 widget…' : `Removing ${remove.length} widgets…`);
+    for (const w of remove) {
+      const dir = [...WIDGETS_DIR, w.id];
+      for (const name of ['widget.json', 'widget.js', 'error.log']) await removeFile(state.root, [...dir, name]);
+      // What it remembered (state.json) stays, for when it comes back.
+      if (!(await dirAt(state.root, dir, false).then(async (d) => { for await (const n of d.keys()) return n; return null; })))
+        await removeFile(state.root, dir);
+    }
+  }
+}
+
+const FIND_WIDGETS = ['Find your widgets', 'Tap the cog on Home, then Add. They\u2019re under Yours.'];
+
+async function saveWidgets() {
+  const changes = widgetChanges();
+  if (!await run('Saving your widgets', (step) => writeWidgets(step, changes))) return;
+  const steps = [['Eject the Kobo', 'Eject its drive in your file manager, then unplug the cable.']];
+  if (changes.add.length) steps.push(FIND_WIDGETS);
+  if (changes.remove.length) steps.push(['Tidy up Home', 'If a widget you removed is still in your layout, remove it there with the cog.']);
+  done('Widgets saved', steps);
 }
 
 // --- actions
@@ -375,6 +538,7 @@ async function install() {
   const update = !!k.installedVersion;
   const start = document.querySelector('input[name="start"]:checked')?.value || 'custom';
   const wallpaper = state.wallpaper;
+  const widgets = state.packs ? widgetChanges() : { add: [], remove: [] };
 
   const ok = await run(update ? 'Updating' : 'Installing', async (step) => {
     step(`Downloading NickelGrid ${m.version}…`);
@@ -398,6 +562,8 @@ async function install() {
     }
     if (k.removing) await removeFile(root, [...MOD_DIR, 'uninstall-now']);
 
+    await writeWidgets(step, widgets);
+
     step('Copying the mod to .kobo/Kobo.tgz…');
     await writeFile(root, PACKAGE, payload);
     await writeFile(root, [...MOD_DIR, 'installed-version'], m.version + '\n');
@@ -414,6 +580,7 @@ async function install() {
     steps.push(['That\u2019s it', 'Your layout and settings are just as you left them.']);
   else
     steps.push(['Tap the cog on Home', 'It\u2019s in the status bar. From there you can add widgets, style them, and pick a wallpaper and colours.']);
+  if (widgets.add.length) steps.push(FIND_WIDGETS);
   done(update ? 'Updated' : 'Almost there', steps);
 }
 
@@ -493,7 +660,9 @@ async function choose() {
   state.root = root;
   state.kobo = k;
   renderDevice();
-  show('device');
+  // Sent here from the Widgets page, with nothing else to do first.
+  if (state.adding && canAddWidgets() && !k.pending && state.manifest && atLeast(k.installedVersion, state.manifest.version)) openWidgets(false);
+  else show('device');
 }
 
 async function refresh() {
@@ -520,6 +689,9 @@ async function loadManifest() {
     $('latest').textContent = `Version ${m.version}, for Kobo software 6. It installs in about a minute.`;
     $('manual-download').href = 'files/' + encodeURIComponent(m.file);
     $('manual-size').textContent = `(${Math.round(m.size / 1024)} KB)`;
+    const packs = await fetch('files/widgets/packs.json', { cache: 'no-cache' }).then((r) => r.ok ? r.json() : null).catch(() => null);
+    if (packs && atLeast(m.version, packs.needs)) state.packs = packs;
+    $('stepper').querySelector('[data-step="widgets"]').hidden = !state.packs;
   } catch {
     $('latest').textContent = "Couldn't load the mod's files. Reload the page to try again.";
   }
@@ -529,7 +701,11 @@ function wire() {
   $('ready').addEventListener('click', () => show('connect'));
   $('choose').addEventListener('click', choose);
   $('other-kobo').addEventListener('click', () => { state.root = null; show('connect'); });
-  $('install').addEventListener('click', install);
+  $('install').addEventListener('click', () => state.packs ? openWidgets(true) : install());
+  $('widgets-open').addEventListener('click', () => openWidgets(false));
+  $('widgets-go').addEventListener('click', () => state.withInstall ? install() : saveWidgets());
+  $('widgets-back').addEventListener('click', () => show('device'));
+  $('widget-packs').addEventListener('change', renderWidgets);
   $('toggle').addEventListener('click', toggle);
   $('remove-start').addEventListener('click', () => { $('remove-confirm').hidden = false; });
   $('remove-cancel').addEventListener('click', () => { $('remove-confirm').hidden = true; });
