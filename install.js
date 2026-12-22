@@ -2,7 +2,7 @@
 //
 // Chrome and Edge can write to a drive the user picks (the File System Access
 // API), so the whole install happens here: check the Kobo, copy the mod to
-// .kobo (Kobo.tgz for Kobo software 6, KoboRoot.tgz for 4; the Kobo installs it
+// .kobo (KoboRoot.tgz for Kobo software 4, Kobo.tgz for 5.18 and later; the Kobo installs it
 // and restarts), and write a starting config to .adds/nickelgrid. Other
 // browsers get the files and instructions to copy one by hand.
 //
@@ -192,8 +192,9 @@ function atLeast(a, b) {
 }
 
 // The package for a Kobo's software, or null when there is none.
-function packageFor(major) {
-  return (state.manifest && state.manifest.packages.find((p) => p.software === major)) || null;
+function packageFor(firmware) {
+  if (!state.manifest || !/^\d+\.\d+\.\d+/.test(firmware)) return null;
+  return state.manifest.packages.find((p) => atLeast(firmware, p.from) && !atLeast(firmware, p.below)) || null;
 }
 
 // --- the Kobo
@@ -205,7 +206,7 @@ function parseVersion(text) {
   return {
     firmware: f[2].trim(),
     major: parseInt(f[2], 10),
-    model: MODELS[id] || 'An unknown Kobo',
+    model: MODELS[id] || 'Unknown',
     colour: COLOUR_MODELS.has(id),
   };
 }
@@ -225,7 +226,7 @@ async function inspect(root) {
   k.hasConfig = await exists(root, [...MOD_DIR, 'config']);
 
   // A package already waiting in .kobo: ours (just eject), or someone else's.
-  k.package = packageFor(k.major);
+  k.package = packageFor(k.firmware);
   const pending = k.package && await fileAt(root, ['.kobo', k.package.file]);
   k.pending = null;
   if (pending) {
@@ -286,7 +287,8 @@ function renderDevice() {
   if (m && !pkg) {
     canInstall = false;
     box.append(status('bad', `NickelGrid doesn't run on this Kobo's software.`,
-      ' It needs Kobo software 4 or 6.'));
+      k.major < 6 ? ' It needs 4.23 or later, or 5.18 or later on a Tolino. Update it first (More, Settings, Device information), then come back.'
+        : " This version is newer than NickelGrid knows. Check back for an update."));
   } else if (m && !pkg.tested_firmware.includes(k.firmware)) {
     box.append(status('warn', `Not tested on ${k.firmware} yet.`,
       ` It may work, but some parts could be missing if Kobo changed Home in this version. Opening books from widgets and the book menu stay off until it has been checked. If Home fails to start, the mod switches itself off.`));
@@ -695,9 +697,9 @@ async function loadManifest() {
     if (!res.ok) throw new Error(String(res.status));
     const m = await res.json();
     state.manifest = m;
-    $('latest').textContent = `Version ${m.version}, for Kobo software 4 and 6. It installs in about a minute.`;
+    $('latest').textContent = `Version ${m.version}, for Kobo software 4.23 and later. It installs in about a minute.`;
     for (const p of m.packages) {
-      const size = $('manual-size-' + p.software);
+      const size = document.querySelector(`[data-size="${p.file}"]`);
       if (size) size.textContent = `(${Math.round(p.size / 1024)} KB)`;
     }
     const packs = await fetch('files/widgets/packs.json', { cache: 'no-cache' }).then((r) => r.ok ? r.json() : null).catch(() => null);

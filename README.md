@@ -9,14 +9,14 @@ at https://nickelgrid.github.io.
 In Chrome or Edge on a computer, `install.js` uses the File System Access API
 (`showDirectoryPicker`) on the Kobo's drive:
 
-- **Checks** `.kobo/version` for the model, the Kobo software version (4.x
-  and 6.x, with a warning for versions not in `tested_firmware`) and a colour
+- **Checks** `.kobo/version` for the model, the Kobo software version (each
+  package's `from` and `below` in the manifest, with a warning for versions not in `tested_firmware`) and a colour
   screen; whether a package is already waiting in `.kobo` (ours: just eject;
   another one: eject and let it install first); and the mod's state in
   `.adds/nickelgrid` (installed version, `disable`, `safe-mode`,
   `uninstall-now`).
-- **Install / Update** downloads the package for that software (`Kobo.tgz` for 6,
-  `KoboRoot.tgz` for 4), checks its size and SHA-256 against
+- **Install / Update** downloads the package for that software (`KoboRoot.tgz` for
+  4.23 and later, `Kobo.tgz` for 5.18 and later, Tolinos included), checks its size and SHA-256 against
   `files/manifest.json`, writes it to `.kobo` under the same name and records the
   version in `.adds/nickelgrid/installed-version`. On a first install it can
   write a `config` that starts with the widget grid (`[layout] style=custom`;
