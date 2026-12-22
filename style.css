@@ -430,6 +430,10 @@ legend { font: 700 18px var(--serif); margin-bottom: 10px; padding: 0; }
   .stepper li:not(.now) { font-size: 0; }
   .top nav { gap: 14px; }
 }
+/* The sections the other pages don't link to either, so the menu fits. */
+@media (max-width: 640px) {
+  .top nav a[href="#examples"], .top nav a[href="#compatibility"] { display: none; }
+}
 @media (max-width: 560px) {
   .top { flex-wrap: wrap; gap: 8px 20px; }
 }
