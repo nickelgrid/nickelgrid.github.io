@@ -291,7 +291,7 @@ function renderDevice() {
         : " This version is newer than NickelGrid knows. Check back for an update."));
   } else if (m && ![...pkg.tested_firmware, ...pkg.emulator_firmware].includes(k.firmware)) {
     box.append(status('warn', `Not tested on ${k.firmware} yet.`,
-      ` It may work, but some parts could be missing if Kobo changed Home in this version. Opening books from widgets and the book menu stay off until it has been checked. If Home fails to start, the mod switches itself off.`));
+      ` It may work, but some parts could be missing if Kobo changed Home in this version. If Home fails to start, the mod switches itself off.`));
   } else if (m && !pkg.tested_firmware.includes(k.firmware)) {
     box.append(status('warn', `Not tested on a real Kobo with ${k.firmware} yet.`,
       ` It works in an emulator. Keep a backup of your books. If Home fails to start three times in a row, the mod switches itself off.`));
