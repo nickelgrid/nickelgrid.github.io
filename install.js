@@ -289,12 +289,12 @@ function renderDevice() {
     box.append(status('bad', `NickelGrid doesn't run on this Kobo's software.`,
       k.major < 6 ? ' It needs 4.23 or later, or 5.18 or later on a Tolino. Update it first (More, Settings, Device information), then come back.'
         : " This version is newer than NickelGrid knows. Check back for an update."));
-  } else if (m && !pkg.tested_firmware.includes(k.firmware)) {
+  } else if (m && ![...pkg.tested_firmware, ...pkg.emulator_firmware].includes(k.firmware)) {
     box.append(status('warn', `Not tested on ${k.firmware} yet.`,
       ` It may work, but some parts could be missing if Kobo changed Home in this version. Opening books from widgets and the book menu stay off until it has been checked. If Home fails to start, the mod switches itself off.`));
-  } else if (m && pkg.emulator_only) {
-    box.append(status('warn', `Not tested on a real Kobo with software ${k.major} yet.`,
-      ` ${k.firmware} works in an emulator of the Clara Colour. Keep a backup of your books. If Home fails to start three times in a row, the mod switches itself off.`));
+  } else if (m && !pkg.tested_firmware.includes(k.firmware)) {
+    box.append(status('warn', `Not tested on a real Kobo with ${k.firmware} yet.`,
+      ` It works in an emulator. Keep a backup of your books. If Home fails to start three times in a row, the mod switches itself off.`));
   } else if (m) {
     box.append(status('good', `Ready for this Kobo.`, ` Tested on Kobo software ${k.firmware}. Kobo software 6 is still in beta, so keep a backup of your books.`));
   }
