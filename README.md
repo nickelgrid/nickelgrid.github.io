@@ -37,23 +37,6 @@ In Chrome or Edge on a computer, `install.js` uses the File System Access API
 
 Other browsers get the manual steps and links to both packages.
 
-## Releasing
-
-Builds come from the mod's repo,
-[nickelgrid/nickelgrid](https://github.com/nickelgrid/nickelgrid). With this
-repo checked out next to it, run there:
-
-```
-wsl -d Ubuntu-24.04 -u root --cd . -- bash release.sh 0.1.0
-```
-
-It builds with that version, checks each package holds only the
-plugin, and writes `files/Kobo.tgz`, `files/KoboRoot.tgz` and
-`files/manifest.json` here, along with the widget packs in `files/widgets`
-(`python release-widgets.py` there does only the packs; their pictures are in
-`img/widgets`). Then commit and push this repo; GitHub Pages
-publishes it at https://nickelgrid.github.io.
-
 ## Trying it locally
 
 The File System Access API needs a secure context; `localhost` counts:
