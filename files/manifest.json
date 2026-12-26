@@ -1,13 +1,13 @@
 {
-  "version": "0.4.1",
-  "released": "2026-12-24",
+  "version": "0.5.0",
+  "released": "2026-12-26",
   "packages": [
     {
       "from": "5.18.0",
       "below": "7.0.0",
       "file": "Kobo.tgz",
-      "size": 649036,
-      "sha256": "8cad5a131ebd37d723b36b0adb743067edf4440b414fb02789a7f877821d9044",
+      "size": 696437,
+      "sha256": "ad408612edefe531c75c91e772fb2898d0e103a9ec8ab35030fea081cfff41ee",
       "tested_firmware": ["6.1.286258"],
       "emulator_firmware": ["5.18.270971", "5.18.264769"]
     },
@@ -15,8 +15,8 @@
       "from": "4.23.0",
       "below": "5.0.0",
       "file": "KoboRoot.tgz",
-      "size": 907393,
-      "sha256": "630307d8df293f73dbf5972b326acd101c17b3eaf58ba59e1d8477ec7a2dff3f",
+      "size": 939949,
+      "sha256": "76ddc1341c41600c7ccf9d4bbc23982b2eb1be4e05ce569f96d97e0af07a8d1f",
       "tested_firmware": [],
       "emulator_firmware": ["4.40.23081", "4.46.23852"]
     }
