@@ -351,7 +351,6 @@ legend { font: 700 18px var(--serif); margin-bottom: 10px; padding: 0; }
 }
 .file-pick[hidden] { display: none; }
 .file-pick:hover, .file-pick.over { border-color: #7d6a4c; background: #fbf8ee; }
-.file-pick.chosen { border-style: solid; }
 .file-pick:focus-within { outline: 3px solid var(--accent); outline-offset: 3px; }
 .file-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .file-thumb {
@@ -359,8 +358,6 @@ legend { font: 700 18px var(--serif); margin-bottom: 10px; padding: 0; }
   background: #f1ece0; border: 1px solid #ddd3bb; color: #a99a7c; box-shadow: 0 2px 6px -3px rgba(60, 45, 20, .3);
 }
 .file-thumb svg { width: 24px; height: 24px; }
-.file-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.file-thumb img:not([hidden]) + svg { display: none; }
 .file-text { flex: 1; min-width: 0; }
 .file-text strong { display: block; font-weight: 600; overflow-wrap: anywhere; }
 .file-clear {
@@ -370,6 +367,12 @@ legend { font: 700 18px var(--serif); margin-bottom: 10px; padding: 0; }
 .file-clear:hover { color: var(--bad); }
 .file-clear[hidden] { display: none; }
 .file-text span { color: var(--muted); font-size: 15px; }
+.pictures { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0 10px; padding: 0; list-style: none; }
+.pictures[hidden] { display: none; }
+.pictures li { display: grid; justify-items: center; margin: 0; }
+.picture { width: 84px; height: 112px; padding: 0; border: 1px solid #ddd3bb; border-radius: 6px; overflow: hidden; background: #f1ece0; cursor: pointer; }
+.picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.picture[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* picking widgets: a contact sheet for each pack */
 .pack-pick { margin-bottom: 26px; }

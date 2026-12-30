@@ -95,14 +95,15 @@
       </fieldset>
 
       <fieldset>
-        <legend>Wallpaper <span class="muted" style="font-weight:400">(optional)</span></legend>
+        <legend>Wallpapers <span class="muted" style="font-weight:400">(optional)</span></legend>
         <label class="file-pick" id="wallpaper-pick">
-          <input type="file" id="wallpaper-file" accept="image/png,image/jpeg">
-          <span class="file-thumb"><img id="wallpaper-preview" alt="" hidden>
+          <input type="file" id="wallpaper-file" accept="image/png,image/jpeg" multiple>
+          <span class="file-thumb">
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg></span>
-          <span class="file-text"><strong id="wallpaper-name">Choose a picture, or drop one here</strong><span id="wallpaper-hint">PNG or JPEG, ideally 1072 × 1448 on a Clara or 1264 × 1680 on a Libra</span></span>
-          <button type="button" class="file-clear" id="wallpaper-clear" hidden>Remove</button>
+          <span class="file-text"><strong id="wallpaper-name">Choose pictures, or drop them here</strong><span>PNG or JPEG, ideally 1072 × 1448 on a Clara or 1264 × 1680 on a Libra</span></span>
         </label>
+        <ul class="pictures" id="wallpaper-list" hidden></ul>
+        <p class="muted" id="wallpaper-note" hidden>The outlined one becomes your wallpaper. Click another to use it instead. You can switch between them on the Kobo, under Page.</p>
       </fieldset>
 
       <p class="error" id="device-error" role="alert" hidden></p>

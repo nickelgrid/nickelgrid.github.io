@@ -39,7 +39,8 @@ const state = {
   manifest: null,  // files/manifest.json
   root: null,      // the Kobo's drive
   kobo: null,      // what inspect() found
-  wallpaper: null, // a File, when the user picked one
+  pictures: [],    // Files, the pictures the user picked
+  wallpaper: null, // the one of them to use
   packs: null,     // files/widgets/packs.json, when this release can run them
   adding: new URLSearchParams(location.search).get('add'), // a pack chosen on the Widgets page
   withInstall: false, // the widgets step is part of an install
@@ -147,6 +148,90 @@ async function clearDir(dir, keep = []) {
 async function sha256(buffer) {
   const digest = await crypto.subtle.digest('SHA-256', buffer);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// --- pictures for the wallpaper
+
+// What the mod opens (src/input.h): it skips larger ones.
+const pictureLimit = (f) => (f.type === 'image/png' ? 16 : 32) * 1024 * 1024;
+const samePicture = (a, b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+
+function addPictures(files) {
+  const good = files.filter((f) => /^image\/(png|jpeg)$/.test(f.type));
+  const fits = good.filter((f) => f.size <= pictureLimit(f));
+  for (const f of fits) if (!state.pictures.some((p) => samePicture(p, f))) state.pictures.push(f);
+  state.wallpaper = state.wallpaper || state.pictures[0] || null;
+  setError('device-error', good.length < files.length ? 'Only PNG and JPEG pictures can be added.'
+    : fits.length < good.length ? 'A picture can be up to 16 MB as PNG, or 32 MB as JPEG.' : '');
+  renderPictures();
+}
+
+function renderPictures() {
+  const list = $('wallpaper-list');
+  list.replaceChildren(...state.pictures.map((f) => {
+    const li = document.createElement('li');
+    const use = document.createElement('button');
+    use.type = 'button';
+    use.className = 'picture';
+    use.title = f.name;
+    use.setAttribute('aria-label', `Use ${f.name} as the wallpaper`);
+    use.setAttribute('aria-pressed', String(f === state.wallpaper));
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = URL.createObjectURL(f);
+    img.onload = img.onerror = () => URL.revokeObjectURL(img.src);
+    use.append(img);
+    use.addEventListener('click', () => {
+      state.wallpaper = f;
+      renderPictures();
+      list.children[state.pictures.indexOf(f)].firstChild.focus();
+    });
+    const drop = document.createElement('button');
+    drop.type = 'button';
+    drop.className = 'file-clear';
+    drop.textContent = 'Remove';
+    drop.setAttribute('aria-label', `Remove ${f.name}`);
+    drop.addEventListener('click', () => {
+      state.pictures = state.pictures.filter((p) => p !== f);
+      if (state.wallpaper === f) state.wallpaper = state.pictures[0] || null;
+      renderPictures();
+    });
+    li.append(use, drop);
+    return li;
+  }));
+  const n = state.pictures.length;
+  list.hidden = !n;
+  $('wallpaper-note').hidden = n < 2;
+  $('wallpaper-name').textContent = n ? 'Add more pictures' : 'Choose pictures, or drop them here';
+}
+
+// A name that is safe on the Kobo's drive and in the config.
+function pictureName(file) {
+  const base = file.name.normalize('NFC').replace(/\.[^.]*$/, '').replace(/[^\p{L}\p{M}\p{N} _-]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  return [([...base].slice(0, 60).join('').trim() || 'picture'), file.type === 'image/png' ? '.png' : '.jpg'];
+}
+
+async function sameBytes(a, b) {
+  return a.size === b.size && await sha256(await a.arrayBuffer()) === await sha256(await b.arrayBuffer());
+}
+
+// Copies the pictures into the mod's folder and returns their names there. One
+// that is already on the Kobo isn't copied again, and none is written over.
+async function writePictures(root, pictures, step) {
+  const names = new Map();
+  for (const [i, f] of pictures.entries()) {
+    step(pictures.length > 1 ? `Copying picture ${i + 1} of ${pictures.length}…` : 'Copying your picture…');
+    const [base, ext] = pictureName(f);
+    for (let n = 1; ; n++) {
+      const name = n > 1 ? `${base} ${n}${ext}` : base + ext;
+      const there = await fileAt(root, [...MOD_DIR, name]);
+      if (there && !await sameBytes(there, f)) continue;
+      if (!there) await writeFile(root, [...MOD_DIR, name], f);
+      names.set(f, name);
+      break;
+    }
+  }
+  return names;
 }
 
 // --- the mod's config (an ini file without an extension)
@@ -549,7 +634,7 @@ async function install() {
   const root = state.root;
   const update = !!k.installedVersion;
   const start = document.querySelector('input[name="start"]:checked')?.value || 'custom';
-  const wallpaper = state.wallpaper;
+  const { pictures, wallpaper } = state;
   const widgets = state.packs ? widgetChanges() : { add: [], remove: [] };
 
   const ok = await run(update ? 'Updating' : 'Installing', async (step) => {
@@ -566,9 +651,8 @@ async function install() {
       let config = (await readText(root, [...MOD_DIR, 'config'])) || '';
       if (!k.hasConfig && start === 'custom') config = iniSet(config, 'layout', 'style', 'custom');
       if (wallpaper) {
-        const name = wallpaper.type === 'image/png' ? 'wallpaper.png' : 'wallpaper.jpg';
-        await writeFile(root, [...MOD_DIR, name], wallpaper);
-        config = iniSet(config, 'wallpaper', 'file', name);
+        const names = await writePictures(root, pictures, step);
+        config = iniSet(config, 'wallpaper', 'file', names.get(wallpaper));
       }
       if (config.trim()) await writeFile(root, [...MOD_DIR, 'config'], config.endsWith('\n') ? config : config + '\n');
     }
@@ -726,32 +810,16 @@ function wire() {
   $('back').addEventListener('click', refresh);
 
   $('wallpaper-file').addEventListener('change', (e) => {
-    const f = e.target.files[0] || null;
-    state.wallpaper = f && /^image\/(png|jpeg)$/.test(f.type) ? f : null;
-    setError('device-error', f && !state.wallpaper ? 'Choose a PNG or JPEG picture.' : '');
-    const img = $('wallpaper-preview');
-    if (img.src) URL.revokeObjectURL(img.src);
-    img.src = state.wallpaper ? URL.createObjectURL(state.wallpaper) : '';
-    img.hidden = !state.wallpaper;
-    $('wallpaper-pick').classList.toggle('chosen', !!state.wallpaper);
-    $('wallpaper-name').textContent = state.wallpaper ? state.wallpaper.name : 'Choose a picture, or drop one here';
-    $('wallpaper-hint').textContent = state.wallpaper ? 'Click to choose another' : 'PNG or JPEG, ideally 1072 × 1448 on a Clara or 1264 × 1680 on a Libra';
-    $('wallpaper-clear').hidden = !state.wallpaper;
+    addPictures([...e.target.files]);
+    e.target.value = ''; // so the same picture can be chosen again after removing it
   });
-  $('wallpaper-clear').addEventListener('click', (e) => {
-    e.preventDefault();
-    $('wallpaper-file').value = '';
-    $('wallpaper-file').dispatchEvent(new Event('change'));
-  });
-  // Dropping a picture on the picker works like choosing it.
+  // Dropping pictures on the picker works like choosing them.
   const pick = $('wallpaper-pick');
   pick.addEventListener('dragover', (e) => { e.preventDefault(); pick.classList.add('over'); });
   pick.addEventListener('dragleave', () => pick.classList.remove('over'));
   pick.addEventListener('drop', (e) => {
     e.preventDefault(); pick.classList.remove('over');
-    if (!e.dataTransfer.files.length) return;
-    $('wallpaper-file').files = e.dataTransfer.files;
-    $('wallpaper-file').dispatchEvent(new Event('change'));
+    addPictures([...e.dataTransfer.files]);
   });
 }
 
